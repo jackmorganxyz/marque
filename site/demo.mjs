@@ -4,7 +4,7 @@ import { sign, verify } from '../marque.ts';
 
 export function createDemo() {
   const privateKey = `0x${bytesToHex(secp256k1.utils.randomPrivateKey())}`;
-  // shortcut: browser-local replay storage, use shared durable storage in deployed receivers.
+  // shortcut: browser-local replay storage. Use shared durable storage in deployed receivers.
   const seen = new Map();
   return {
     sign: (payload, aud) => sign(payload, { privateKey, aud }),

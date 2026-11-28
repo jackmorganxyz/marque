@@ -1,28 +1,28 @@
-# Build with Marque — core v2.0.0
+# Build with Marque core v2.0.0
 
-Install core v2 with `npm install @jackmorgan/marque`. Node.js 18+, ESM. The only runtime exports are `sign` and `verify`.
+Install core v2 with `npm install @jackmorgan/marque`. It needs Node.js 18 or later and ESM. The only runtime exports are `sign` and `verify`.
 
 ## API
 
-- `await sign(payload, { privateKey, aud, ttl? })` returns a v2 `Signed` envelope. Supply plain JSON, a dedicated `0x`-prefixed 32-byte secp256k1 key, and a nonempty recipient ID. Lifetime is 1–300 seconds, default 300. Invalid input throws.
-- `await verify(message, { aud, consumeNonce, now? })` returns `{ ok: true, signer }` or `{ ok: false, reason }`. Use the receiver’s configured audience, never an incoming value. Leave `now` unset outside tests; it is Unix seconds.
-- `consumeNonce(key, expiresAt)` must atomically retain a new key until its Unix-seconds expiry, shared across all receivers and restarts. Return exactly `true` once, `false` for repeats; throw on storage errors. Verification returns `nonce store failed` on errors or non-boolean results.
-- Types: `Hex`, `Address`, `Signed`, `VerifyFailure`, `VerifyResult`. Failure reasons: `invalid verification context`, `malformed envelope`, `bad version`, `wrong audience`, `expired`, `clock skew`, `signer mismatch`, `replay`, `nonce store failed`, `verification failed`.
+- `await sign(payload, { privateKey, aud, ttl? })` returns a v2 `Signed` envelope. Pass plain JSON, a dedicated `0x`-prefixed 32-byte secp256k1 key and a non-empty recipient ID. The lifetime is a whole number of seconds from 1 to 300, and the default is 300. Invalid input throws.
+- `await verify(message, { aud, consumeNonce, now? })` returns `{ ok: true, signer }` or `{ ok: false, reason }`. Pass the receiver's configured recipient ID, never a value from the incoming message. `now` is in Unix seconds. Leave it unset outside tests.
+- `consumeNonce(key, expiresAt)` must keep a new key atomically until its expiry in Unix seconds. All receivers must share this storage, and it must survive restarts. Return exactly `true` the first time and `false` for every repeat. Throw on a storage error. `verify` returns `nonce store failed` when the callback throws or returns a value that is not a boolean.
+- Types: `Hex`, `Address`, `Signed`, `VerifyFailure` and `VerifyResult`. The failure reasons are `invalid verification context`, `malformed envelope`, `bad version`, `wrong audience`, `expired`, `clock skew`, `signer mismatch`, `replay`, `nonce store failed` and `verification failed`.
 
 ## Application responsibilities
 
-Keep keys outside prompts, logs and public bundles. Enroll public addresses through a trusted channel; compare lowercase addresses. A signature proves control of a key, not identity, permission or safe content. Never enroll an incoming sender automatically.
+Keep keys out of prompts, logs and public bundles. Enroll public addresses through a trusted channel. Compare addresses in lowercase. A signature proves control of a key. It does not prove identity, permission or safe content. Never enroll the sender of an incoming message automatically.
 
-Limit request size and JSON depth before verification. After verification, check the address allowlist, action permissions and payload schema. Deliver the complete envelope over secure transport. No domain setup, identity service or blockchain is required.
+Limit request size and JSON depth before verification. After verification, check the address allowlist, the action permissions and the payload schema. Deliver the complete envelope over a secure transport. Marque needs no domain setup, identity service or blockchain.
 
-Verification consumes a nonce before your handler runs. Use a signed operation ID and durable application idempotency for retries. A fresh signature is not proof that an operation is new. Reject on storage failure; never fall back to accepting messages or an in-memory cache.
+`verify` consumes the nonce before your handler runs. For retries, put an operation ID in the signed payload and keep durable idempotency records in your application. A fresh signature does not prove that an operation is new. If storage fails, reject the message. Never fall back to accepting messages or to an in-memory cache.
 
-The runnable Redis recipe is `examples/redis-receiver.mjs`; setup is in `docs/integration.md`. Keep Redis records until expiry, including through restarts, eviction pressure and failover. Use `examples/keygen.mjs` for local key setup. These are examples, not additional core APIs.
+The runnable Redis recipe is `examples/redis-receiver.mjs`, and `docs/integration.md` explains its setup. Keep each Redis record until it expires, through restarts, memory pressure and failover. Use `examples/keygen.mjs` to set up a local key. These files are examples. They are not part of the core API.
 
 ## Check your integration
 
-Run `npm ci` and `npm run check` in the Marque checkout. With Redis running, set `REDIS_URL` and run `npm run test:redis`. Test valid messages, tampering, unknown senders, wrong audience, expiry, unavailable storage, concurrent replay and receiver restarts. Exactly one verification of an envelope may succeed. Never claim production readiness based only on the browser demo.
+In the Marque checkout, run `npm ci` and `npm run check`. If Redis is running, set `REDIS_URL` and run `npm run test:redis`. Test valid messages, tampering, unknown senders, a wrong recipient ID, expiry, unavailable storage, concurrent replays and receiver restarts. Only one verification of an envelope may succeed. Do not call an integration ready for production because the browser demo works.
 
 ## Complete local example
 
-Run `npm run example` in this checkout. The complete source is [examples/round-trip.mjs](../examples/round-trip.mjs); with Marque installed, save it as `quickstart.mjs` and run `node quickstart.mjs`. Its key and replay cache are deliberately temporary. The website's copy button includes the full file.
+Run `npm run example` in this checkout. The full source is [examples/round-trip.mjs](../examples/round-trip.mjs). If Marque is installed, save the source as `quickstart.mjs` and run `node quickstart.mjs`. Its key and replay cache exist only while it runs. The copy button on the website copies the full file.

@@ -28,14 +28,14 @@ export type VerifyResult =
   | { ok: true; signer: Address; reason?: undefined }
   | { ok: false; reason: VerifyFailure; signer?: undefined };
 
-// Sorted-key JSON; reject values that change or disappear during JSON transport.
+// Sorted-key JSON. Rejects values that JSON transport would change or drop.
 function canon(v: any): string {
   const t = typeof v;
   if (v === null || t === 'string' || t === 'boolean') return JSON.stringify(v);
   if (t === 'number' && Number.isFinite(v) && (!Number.isInteger(v) || Number.isSafeInteger(v)))
     return JSON.stringify(v);
   if (t === 'object' && typeof v.toJSON !== 'function') {
-    // Array.from visits holes so sparse arrays cannot silently turn into nulls.
+    // Array.from visits holes, so a sparse array throws instead of turning its holes into nulls.
     if (Array.isArray(v)) return '[' + Array.from(v, x => canon(x)).join(',') + ']';
     if (Object.getPrototypeOf(v) === Object.prototype || Object.getPrototypeOf(v) === null)
       return '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + canon(v[k])).join(',') + '}';
@@ -64,7 +64,7 @@ export async function verify(
   msg: unknown,
   ctx: {
     aud: string;
-    // Atomically record key until expiresAt (Unix seconds); true only for the first use.
+    // Must atomically record key until expiresAt (Unix seconds) and return true only for its first use.
     consumeNonce: (key: string, expiresAt: number) => boolean | Promise<boolean>;
     now?: number;
   },
@@ -93,7 +93,8 @@ export async function verify(
     const signer = recoverMessageAddress(DOMAIN + canon(message), sig);
     if (!isAddressEqual(signer, message.signer)) return { ok: false, reason: 'signer mismatch' };
 
-    // Only authenticated messages reach storage; separate senders cannot burn each other's nonces.
+    // Only authenticated messages reach storage. The key includes the audience and signer,
+    // so one sender cannot consume another sender's nonce.
     const key = JSON.stringify([message.aud, signer.toLowerCase(), message.nonce.toLowerCase()]);
     let consumed: unknown;
     try {

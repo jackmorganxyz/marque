@@ -10,9 +10,9 @@ const message = await sign({ task: 'summarize', text: 'Hello' }, {
   privateKey, aud: 'bob-inbox',
 });
 
-// This demo trusts the key it just created. Never enroll keys from incoming messages.
+// This demo trusts the key it created above. Never enroll keys from incoming messages.
 const trustedAddresses = new Set([message.signer.toLowerCase()]);
-// shortcut: process-local replay storage, replace with an atomic durable store before deployment.
+// shortcut: process-local replay storage. Replace it with an atomic durable store before deployment.
 const seen = new Map();
 const consumeNonce = (key, expiresAt) => {
   const now = Math.floor(Date.now() / 1000);

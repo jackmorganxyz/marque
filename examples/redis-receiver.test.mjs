@@ -30,7 +30,7 @@ function receive(message, env = {}) {
   });
 }
 
-test('one receiver wins concurrent delivery; new processes still reject replays', async () => {
+test('exactly one receiver accepts a concurrent delivery, and new processes still reject replays', async () => {
   const message = await sign(payload(), { privateKey, aud });
   const attempts = await Promise.all(Array.from({ length: 6 }, () => receive(message)));
   assert.equal(attempts.filter(result => result.code === 0).length, 1);
@@ -48,7 +48,7 @@ test('one receiver wins concurrent delivery; new processes still reject replays'
   } finally { if (redis.isOpen) redis.destroy(); }
 });
 
-test('the receiver rejects tampering, wrong recipients, unknown addresses and unsupported actions', async () => {
+test('the receiver rejects tampering, wrong recipients, unknown addresses, and unsupported actions', async () => {
   const message = await sign(payload(), { privateKey, aud });
   assert.match((await receive({ ...message, payload: { ...message.payload, text: 'Changed' } })).stderr, /signer mismatch/);
   assert.match((await receive(message, { MARQUE_AUDIENCE: 'wrong-inbox' })).stderr, /wrong audience/);

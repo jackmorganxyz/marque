@@ -4,7 +4,7 @@ import * as marque from './marque.js';
 import { sign, verify, type Signed, type Hex } from './marque.js';
 import { privateKeyToAddress, signMessage } from './eth.js';
 
-// Public test keys, never use for real messages or funds.
+// Public test keys. Never use them for real messages or funds.
 const PRIVATE_KEY = '0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80';
 const OTHER_KEY = ('0x' + '01'.repeat(32)) as Hex;
 const ADDRESS = '0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266';
@@ -21,7 +21,7 @@ function nonceStore() {
   };
 }
 
-// Literal canonical key order, independent of the library's serializer.
+// Keys are written in canonical order by hand, so the fixture does not depend on the library's serializer.
 function fixture(changes: Partial<Omit<Signed, 'sig'>> = {}, privateKey: Hex = PRIVATE_KEY): Signed {
   const message = {
     aud: AUD, exp: NOW + 300, nonce: '0x9f3c1a7be44d0521c0a8f2e6' as Hex,
@@ -33,7 +33,7 @@ function fixture(changes: Partial<Omit<Signed, 'sig'>> = {}, privateKey: Hex = P
 
 const context = () => ({ aud: AUD, consumeNonce: nonceStore(), now: NOW });
 
-test('the public runtime API is only sign and verify', () => {
+test('sign and verify are the only public runtime exports', () => {
   assert.deepEqual(Object.keys(marque).sort(), ['sign', 'verify']);
 });
 
@@ -53,14 +53,14 @@ test('sign and verify round-trip JSON without domain or identity services', asyn
   assert.equal(fetch.mock.callCount(), 0);
 });
 
-test('JSON object key order does not change a signature; array order does', async () => {
+test('JSON object key order does not change a signature, but array order does', async () => {
   const message = await sign({ z: [1, 2], a: { b: 'x', a: 'y' } }, opts);
   const ctx = { ...context(), now: message.ts };
   assert.equal((await verify({ ...message, payload: { a: { a: 'y', b: 'x' }, z: [1, 2] } }, ctx)).ok, true);
   assert.equal((await verify({ ...message, payload: { a: { a: 'y', b: 'x' }, z: [2, 1] } }, ctx)).ok, false);
 });
 
-test('sign validates audience, key and lifetime', async () => {
+test('sign validates audience, key, and lifetime', async () => {
   for (const aud of ['', null, 42])
     await assert.rejects(sign(null, { ...opts, aud: aud as string }), /audience/);
   for (const ttl of [0, -1, 1.5, 301, NaN, Infinity, '60'])
@@ -85,7 +85,7 @@ test('unsafe payloads fail at signing and verification', async () => {
   assert.equal((await verify({ ...fixture(), payload: cyclic }, context())).ok, false);
 });
 
-test('a valid signature from any address verifies; trust is the caller decision', async () => {
+test("a valid signature from any address verifies, and trust is the caller's decision", async () => {
   const message = fixture({}, OTHER_KEY);
   const result = await verify(message, context());
   assert.deepEqual(result, { ok: true, signer: privateKeyToAddress(OTHER_KEY) });
@@ -93,7 +93,7 @@ test('a valid signature from any address verifies; trust is the caller decision'
   assert.equal(result.ok && trusted.has(result.signer.toLowerCase()), false);
 });
 
-test('every message field is bound by the signature', async () => {
+test('the signature binds every message field', async () => {
   const message = fixture();
   const changes = [
     { payload: 43 }, { aud: 'carol-inbox' }, { ts: NOW + 1 }, { exp: NOW + 299 },
@@ -111,12 +111,12 @@ test('every message field is bound by the signature', async () => {
   }
 });
 
-test('a genuine message addressed elsewhere is rejected', async () => {
+test('verify rejects a genuine message addressed elsewhere', async () => {
   assert.equal((await verify(fixture(), { ...context(), aud: 'carol-inbox' })).reason, 'wrong audience');
   assert.equal((await verify(fixture(), { ...context(), aud: 'BOB-INBOX' })).reason, 'wrong audience');
 });
 
-test('expiry, clock skew and maximum lifetime are enforced on signed input', async () => {
+test('verify enforces expiry, clock skew, and maximum lifetime on signed input', async () => {
   assert.equal((await verify(fixture(), { ...context(), now: NOW + 300 })).reason, 'expired');
   assert.equal((await verify(fixture(), { ...context(), now: NOW - 301 })).reason, 'clock skew');
   assert.equal((await verify(fixture(), { ...context(), now: NOW - 300 })).ok, true);
@@ -146,7 +146,7 @@ test('missing or invalid verification context cannot disable checks', async () =
   for (const ctx of bad) assert.equal((await verify(fixture(), ctx as Parameters<typeof verify>[1])).ok, false);
 });
 
-test('replays are rejected and forged messages do not consume a genuine nonce', async () => {
+test('verify rejects replays, and forged messages do not consume a genuine nonce', async () => {
   const message = fixture();
   const ctx = context();
   assert.equal((await verify({ ...message, payload: 'forged' }, ctx)).ok, false);
@@ -200,7 +200,7 @@ test('storage failures are distinct from invalid messages and genuine replays', 
   assert.equal((await verify({ ...fixture(), sig: '0x' + '00'.repeat(65) }, context())).reason, 'verification failed');
 });
 
-test('nonce remains recorded until expiry when the receiver clock trails the sender', async () => {
+test('nonce stays recorded until expiry when the receiver clock is behind the sender', async () => {
   let now = NOW - 300;
   const seen = new Map<string, number>();
   const consumeNonce = (key: string, expiry: number) => {
@@ -214,7 +214,7 @@ test('nonce remains recorded until expiry when the receiver clock trails the sen
   assert.equal((await verify(fixture(), { aud: AUD, consumeNonce, now })).reason, 'replay');
 });
 
-test('the v2 signature prefix cannot be replaced by v1 or raw personal_sign', async () => {
+test('verify rejects signatures made with the v1 prefix or raw personal_sign', async () => {
   const { sig, ...message } = fixture();
   for (const prefix of ['marque/v1\n', '']) {
     const forged = { ...message, sig: signMessage(prefix + JSON.stringify(message), PRIVATE_KEY) };
@@ -222,7 +222,7 @@ test('the v2 signature prefix cannot be replaced by v1 or raw personal_sign', as
   }
 });
 
-test('frozen v2 vector verifies and preserves EIP-191 signature bytes', async () => {
+test('a fixed v2 message keeps its known EIP-191 signature and verifies', async () => {
   const payload = { task: 'summarize', url: 'https://x.com/thread/1' };
   const message = fixture({ payload });
   assert.equal(message.sig, '0x46cf7c13e9d89bbc4145a64cb6600723b9c16db787c540255c78417ce41b7f2c4364005216c6bda359f33ce0425a40604d76a8de8ddc7727cc45f9fb09582fca1b');

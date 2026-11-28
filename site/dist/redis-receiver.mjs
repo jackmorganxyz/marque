@@ -5,7 +5,7 @@ const { REDIS_URL, MARQUE_AUDIENCE, TRUSTED_ADDRESSES } = process.env;
 const addresses = TRUSTED_ADDRESSES?.split(',').map(address => address.trim().toLowerCase());
 if (!REDIS_URL || !MARQUE_AUDIENCE || !addresses?.length ||
     addresses.some(address => !/^0x[0-9a-f]{40}$/.test(address))) {
-  throw new Error('Set REDIS_URL, MARQUE_AUDIENCE and comma-separated TRUSTED_ADDRESSES');
+  throw new Error('Set REDIS_URL, MARQUE_AUDIENCE, and comma-separated TRUSTED_ADDRESSES');
 }
 const trustedAddresses = new Set(addresses);
 let redis;
@@ -35,7 +35,8 @@ try {
       url: REDIS_URL, disableOfflineQueue: true,
       socket: { connectTimeout: 3000, reconnectStrategy: false },
     });
-    // Required by node-redis; promise failures below reject without logging connection secrets.
+    // node-redis requires an error listener. This one logs nothing, so connection secrets stay out of the output.
+    // Failed calls below still reject.
     redis.on('error', () => {});
     await redis.connect();
   } catch { throw new Error('nonce store failed'); }
@@ -57,7 +58,7 @@ try {
       typeof payload.id !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(payload.id) ||
       payload.task !== 'summarize' || typeof payload.text !== 'string' ||
       payload.text.length < 1 || payload.text.length > 2000) throw new Error('invalid payload');
-  // Dispatch here only after persisting operation status by signer + payload.id for idempotent retries.
+  // Before dispatching, persist the operation status by signer and payload.id so retries stay idempotent.
   process.stdout.write(JSON.stringify({ signer: result.signer, payload }) + '\n');
 } catch (error) {
   console.error('Rejected:', error instanceof SyntaxError ? 'invalid JSON' : error.message);

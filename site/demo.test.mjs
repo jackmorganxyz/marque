@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { readFile } from 'node:fs/promises';
 import { createDemo } from './demo.mjs';
 
-test('the playground uses real signatures, audience checks and one-time nonces', async () => {
+test('the playground uses real signatures, audience checks, and one-time nonces', async () => {
   const demo = createDemo();
   const message = await demo.sign({ task: 'summarize', text: 'Hello' }, 'bob-inbox');
   assert.equal((await demo.verify({ ...message, payload: { text: 'Changed' } }, 'bob-inbox')).ok, false);
@@ -18,7 +18,7 @@ test('the playground uses real signatures, audience checks and one-time nonces',
   assert.notEqual((await createDemo().sign(null, 'bob-inbox')).signer, message.signer);
 });
 
-test('playground controls separate signing, verification, edits, trust and reset', async (t) => {
+test('playground controls separate signing, verification, edits, trust, and reset', async (t) => {
   const html = await readFile(new URL('./dist/index.html', import.meta.url), 'utf8');
   const element = () => ({
     textContent: '', dataset: {}, disabled: true, listeners: {},

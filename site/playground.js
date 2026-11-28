@@ -47,22 +47,22 @@ async function signMessage() {
   document.getElementById('demo-address').textContent = demoAddress;
   verifyButton.textContent = 'Verify message';
   showEnvelope(envelope, 'Signed envelope. Verification has not used its one-time ID yet.');
-  setStatus('Signed · ready to verify', 'The signature is created. Click “Verify message” to check the signature, receiver, expiry, and one-time ID.');
+  setStatus('Signed · ready to verify', 'The signature is created. Click "Verify message" to check the signature, receiver, expiry, and one-time ID.');
 }
 
 function render(message, verified) {
   result = verified;
   consumed ||= result.ok;
-  showEnvelope(message, `Envelope just checked against receiver “${audience.value}”. Its signed recipient is “${message.aud}”.`);
+  showEnvelope(message, `You checked this envelope at receiver "${audience.value}". Its signed recipient is "${message.aud}".`);
   verifyButton.textContent = result.ok || result.reason === 'replay' ? 'Verify again (replay)' : 'Verify message';
   const explanations = {
-    'signer mismatch': ['Rejected · message changed', 'The payload changed, but the signature stayed the same. This is the expected protection against tampering. Sign a fresh message to approve your edits.'],
-    'wrong audience': ['Rejected · wrong receiver', `This envelope is addressed to “${message.aud}”, but you checked it at “${audience.value}”. The intended receiver must match.`],
-    replay: ['Rejected · already received', 'This exact envelope already passed verification. Its one-time ID (nonce) has been used, so a second delivery is rejected. Sign a fresh message to try again.'],
+    'signer mismatch': ['Rejected · message changed', 'The payload changed, but the signature stayed the same, so the recovered address no longer matches the signer. Sign a fresh message to include your edits.'],
+    'wrong audience': ['Rejected · wrong receiver', `This envelope is addressed to "${message.aud}", but you checked it at "${audience.value}". The intended receiver must match.`],
+    replay: ['Rejected · already received', 'This exact envelope already passed verification. The receiver recorded its one-time ID (nonce), so it rejects a second delivery. Sign a fresh message to try again.'],
     expired: ['Rejected · message expired', 'The five-minute lifetime ended. Sign a fresh message to start a new five-minute window.'],
   };
   const [title, explanation] = result.ok
-    ? ['Verified · message unchanged', 'The signature matches, the receiver is correct, and the message is still valid. Its one-time ID is now used. Send it again to see replay protection.']
+    ? ['Verified · message unchanged', 'The signature matches, the receiver is correct, and the message has not expired. The receiver recorded its one-time ID. Send it again to see replay protection.']
     : explanations[result.reason] ?? ['Verification failed', 'Sign a fresh message to start again.'];
   setStatus(title, explanation, result.ok ? 'success' : 'rejected');
 }
@@ -92,7 +92,7 @@ for (const button of buttons) button.addEventListener('click', async () => {
     render(message, await demo.verify(message, audience.value));
   } catch (error) {
     result = undefined;
-    setStatus('Check your input', error instanceof SyntaxError ? 'The message must be valid JSON. Fix it, or click “Reset example” to start again.' : error.message, 'rejected');
+    setStatus('Check your input', error instanceof SyntaxError ? 'The message must be valid JSON. Fix it, or click "Reset example" to start again.' : error.message, 'rejected');
   } finally {
     enableButtons();
     proof.focus();
@@ -105,7 +105,7 @@ for (const input of [payload, audience]) input.addEventListener('input', () => {
   verifyButton.textContent = 'Verify edits';
   setStatus('Edited · not verified', 'Your edits do not create a new signature. Verify them against the existing signature, or sign a fresh message.');
   try {
-    showEnvelope({ ...envelope, payload: JSON.parse(payload.value) }, `Current payload with the original signature. Receiver to check: “${audience.value}”; signed recipient: “${envelope.aud}”.`);
+    showEnvelope({ ...envelope, payload: JSON.parse(payload.value) }, `The envelope now holds your edited payload and the original signature. The receiver to check is "${audience.value}", and the signed recipient is "${envelope.aud}".`);
   } catch {
     envelopeView.textContent = 'The edited message is not valid JSON. Fix it or reset the example to see the envelope.';
     envelopeNote.textContent = 'The original signature is kept. No verification has run for these edits.';
@@ -118,5 +118,5 @@ try {
   await signMessage();
   enableButtons();
 } catch {
-  setStatus('Demo unavailable', 'The example could not be signed. Reload in a browser with secure random generation, using localhost or HTTPS.', 'rejected');
+  setStatus('Demo unavailable', 'The page could not sign the example. Reload it from localhost or HTTPS in a browser with secure random number generation.', 'rejected');
 }
