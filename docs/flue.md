@@ -1,7 +1,7 @@
 # Marque with Flue
 
-Use the [v2 integration guide](integration.md) to add signing and verification around your agent. Keep signing keys in the application’s secret storage, and verify incoming envelopes before invoking the agent. Marque does not require a domain or a well-known route.
+Follow the [v2 integration guide](integration.md) to add signing and verification around your agent. Keep signing keys in the application's secret storage. Verify incoming envelopes before you invoke the agent. Marque does not need a domain or a well-known route.
 
-Start with the [complete quickstart](../examples/round-trip.mjs). Supply an atomic, durable nonce store shared by your deployed receivers; the [Redis recipe](../examples/redis-receiver.mjs) demonstrates the required callback contract. A cache local to one worker or request does not provide that guarantee.
+Start with the [round-trip example](../examples/round-trip.mjs). Your deployed receivers must share one atomic, durable nonce store. The [Redis recipe](../examples/redis-receiver.mjs) shows the callback contract that the store must meet. A cache that lives in one worker or one request does not meet it.
 
-For implementation context, give your coding agent [the v2 brief](agent.md). The previous domain-based deployment walkthrough is preserved in the [v1 source](https://github.com/jackmorganxyz/marque/blob/905d5be/docs/flue.md); its CLI and envelope format are not compatible with v2.
+Give your coding agent [the v2 brief](agent.md) for the implementation details. The [v1 source](https://github.com/jackmorganxyz/marque/blob/905d5be/docs/flue.md) keeps the old domain-based deployment walkthrough. Its CLI and envelope format do not work with v2.
