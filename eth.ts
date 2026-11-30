@@ -18,7 +18,7 @@ function checksumAddress(address: string): Address {
   return out as Address;
 }
 
-/** Case-insensitive address equality. Throws if either side is not a 0x…40-hex address. */
+/** Case-insensitive address equality. Throws if either side is not 0x followed by 40 hex digits. */
 export function isAddressEqual(a: string, b: string): boolean {
   const re = /^0x[0-9a-fA-F]{40}$/;
   if (!re.test(a) || !re.test(b)) throw new Error('eth: bad address');
@@ -26,7 +26,7 @@ export function isAddressEqual(a: string, b: string): boolean {
 }
 
 const pubToAddress = (uncompressedPub: Uint8Array): Address =>
-  // address = last 20 bytes of keccak256(pubkey minus the 0x04 prefix byte)
+  // The address is the last 20 bytes of keccak256(public key without its 0x04 prefix byte).
   checksumAddress('0x' + bytesToHex(keccak_256(uncompressedPub.subarray(1)).subarray(12)));
 
 export function privateKeyToAddress(privateKey: Hex): Address {
@@ -39,13 +39,13 @@ function strip0x(h: string): string {
 }
 
 // EIP-191 personal_sign digest: keccak256("\x19Ethereum Signed Message:\n" + len + msg),
-// where len is the DECIMAL BYTE length of the UTF-8 message.
+// where len is the UTF-8 byte length of msg, written in decimal.
 function personalDigest(message: string): Uint8Array {
   const m = utf8ToBytes(message);
   return keccak_256(concatBytes(utf8ToBytes('\x19Ethereum Signed Message:\n' + m.length), m));
 }
 
-/** EIP-191 personal_sign. Deterministic (RFC 6979, low-s). Returns 65-byte r‖s‖v hex, v ∈ {27,28}. */
+/** EIP-191 personal_sign. Deterministic per RFC 6979, with low-s. Returns 65 bytes as hex: r, s, then v, where v is 27 or 28. */
 export function signMessage(message: string, privateKey: Hex): Hex {
   const sig = secp256k1.sign(personalDigest(message), strip0x(privateKey));
   return ('0x' + sig.toCompactHex() + (27 + sig.recovery).toString(16).padStart(2, '0')) as Hex;

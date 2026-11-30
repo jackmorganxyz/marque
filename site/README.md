@@ -1,24 +1,35 @@
 # Marque developer page
 
-A static guide and playground for the v2 core. System fonts, no framework, and no external requests from the demo. Signing and verification run locally with a temporary key.
+The developer page is a static guide and playground for the v2 core. It uses system fonts and no framework, and the demo makes no external requests. Signing and verification run in the browser with a temporary key.
 
-From the repository root:
+Run these commands from the repository root:
 
 ```sh
 npm run build:site
 python3 -m http.server 8080 --directory site/dist
 ```
 
-Open `http://localhost:8080`. Run `npm ci` first if dependencies are not installed. The system font stack uses San Francisco on Apple platforms.
+Open `http://localhost:8080`. If dependencies are not installed, run `npm ci` first. On Apple platforms the system font stack uses San Francisco.
 
-Edit `dist/index.html`, `dist/styles.css` and `dist/main.js` directly. The build bundles `playground.js` and `demo.mjs` with the actual `marque.ts` implementation using esbuild, and syncs the quickstart, Redis recipe and agent instructions from `examples/` and `docs/agent.md`. Leave the generated HTML marker blocks and `dist/playground.js` to the build. Keep other API examples and release status in sync with the core README.
+## Edit the page
 
-The build also versions CSS and script URLs by their contents so returning visitors load matching assets after an update.
+Edit `dist/index.html`, `dist/styles.css` and `dist/main.js` directly. The build uses esbuild to bundle `playground.js` and `demo.mjs` with the real `marque.ts`. It also copies the quickstart, the Redis recipe and the agent instructions into the page from `examples/` and `docs/agent.md`. Do not edit the generated marker blocks in the HTML or `dist/playground.js` by hand. Keep the other API examples and the release status in sync with the core README.
 
-The demo creates a key in memory, uses a page-local nonce cache, and never accepts production private keys. Reloading clears that state. Its allowlist checkbox demonstrates application trust separately from verification; it does not add trust policy to Marque.
+The build adds a content hash to each CSS and script URL, so returning visitors load the new files after an update.
 
-The playground opens with a signed, unverified example and its envelope visible. Signing and verification are separate actions; successful verification consumes the nonce and unlocks the replay example. Edits keep the original signature until the user signs again. Reset restores the sample inputs and signs a fresh envelope.
+## How the demo behaves
 
-`npm run check` tests the demo logic and control transitions with a minimal DOM fixture, and builds all assets. Before publishing, check desktop/mobile layouts, tampering, wrong recipients, replay, the trust toggle, and copy buttons in a browser.
+The demo creates a key in memory and keeps a nonce cache in the page. It never accepts a production private key. A reload clears both. The allowlist checkbox shows application trust as a separate step from verification. It does not add trust policy to Marque.
 
-`.openai/hosting.json` identifies the private Sites preview. The same `dist/` directory can be served by any static host. It is excluded from the npm package by the package's existing file allowlist.
+The playground opens with a signed example that is not verified yet, with its envelope visible. Signing and verifying are separate actions. A successful verification consumes the nonce and unlocks the replay example. An edit keeps the original signature until the user signs again. **Reset example** restores the sample inputs and signs a new envelope.
+
+## Check before you publish
+
+`npm run check` tests the demo logic and the control transitions against a minimal DOM fixture, and builds all assets. Before you publish, open the page in a browser and check these:
+
+- The desktop and mobile layouts.
+- The tampering, wrong-recipient and replay rejections.
+- The trust checkbox.
+- The copy buttons.
+
+`.openai/hosting.json` identifies the private Sites preview. Any static host can serve the same `dist/` directory. The npm package leaves it out, because `package.json` lists only the files to publish.

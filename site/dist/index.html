@@ -4,15 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f8f9f7">
-  <title>Marque — Verify the message. Choose who to trust.</title>
-  <meta name="description" content="A small signing and verification core for agents. Learn how Marque proves which address signed a message, and how to build your own trust rules around it.">
-  <meta property="og:title" content="Marque — Verify the message. Choose who to trust.">
-  <meta property="og:description" content="Public-key signatures for agent messages. Two functions. Your trust rules.">
+  <title>Marque. Verify the message. Choose who to trust.</title>
+  <meta name="description" content="A two-function signing and verification core for agents. Learn how Marque proves which address signed a message and how to build your own trust rules around it.">
+  <meta property="og:title" content="Marque. Verify the message. Choose who to trust.">
+  <meta property="og:description" content="Public-key signatures for agent messages. Marque has two functions, and your app sets the trust rules.">
   <meta property="og:type" content="website">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23191d19'/%3E%3Cpath d='M8 23V9l8 10 8-10v14' fill='none' stroke='%23f8f9f7' stroke-width='2.4' stroke-linejoin='round'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="styles.css?v=64399f5857da">
-  <script src="main.js?v=c514b7257b5b" defer></script>
-  <script src="playground.js?v=bcbd8373cfdc" type="module"></script>
+  <script src="main.js?v=932cd97b2ecc" defer></script>
+  <script src="playground.js?v=a6340cbf25ef" type="module"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -30,16 +30,16 @@
 
   <main id="main">
     <section class="hero wrap" aria-labelledby="hero-title">
-      <div class="eyebrow"><span class="status-dot" aria-hidden="true"></span> A small core for agent trust</div>
+      <div class="eyebrow"><span class="status-dot" aria-hidden="true"></span> Public-key signatures for agents</div>
       <h1 id="hero-title">Verify the message.<br><span>Choose who to trust.</span></h1>
       <div class="hero-bottom">
         <div class="hero-copy">
-          <p>Agents hear from people, services, and other agents. Developers need an easy way to check where those messages came from, without sharing secret keys with every source.</p>
-          <p>That’s why we built Marque. Sign with a private key. Verify the signing address. Apply your own rules for trust.</p>
+          <p>Agents receive messages from people, services, and other agents. Developers need to check where each message came from without sharing a secret key with every sender.</p>
+          <p>With Marque, the sender signs each message with a private key. The receiver verifies which address signed it and applies its own trust rules.</p>
           <a class="button" href="#try">Try a signed message <span aria-hidden="true">↓</span></a>
         </div>
-        <div class="hero-aside" aria-label="Marque at a glance">
-          <span class="aside-label">Intentionally small</span>
+        <div class="hero-aside" aria-label="Marque summary">
+          <span class="aside-label">Runtime API</span>
           <p><code>sign()</code><br><code>verify()</code></p>
           <span>Two functions.<br>No network lookups.<br>MIT licensed.</span>
         </div>
@@ -62,7 +62,7 @@
         </div>
         <div class="flow-step transport">
           <div class="flow-top"><span class="flow-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 6 9 7 9-7"/></svg></span><span class="flow-number">02</span></div>
-          <h3>Send it your way</h3>
+          <h3>Use your existing transport</h3>
           <p>Deliver the complete envelope through your existing API, inbox, or message queue.</p>
           <code class="flow-code">JSON.stringify(message)</code>
         </div>
@@ -78,19 +78,19 @@
       <details class="technical">
         <summary>Inside the signed envelope <span class="summary-meta">8 fields · v2 <span class="plus" aria-hidden="true">+</span></span></summary>
         <div class="technical-content">
-          <p>The signature covers <code>marque/v2\n</code> followed by canonical JSON of every field except <code>sig</code>: sorted object keys, compact values, and unchanged array order. Extra envelope fields are rejected.</p>
+          <p>The signature covers <code>marque/v2\n</code> followed by canonical JSON of every field except <code>sig</code>: sorted object keys, compact values, and unchanged array order. <code>verify</code> rejects extra envelope fields.</p>
           <div class="table-scroll"><table><caption class="sr-only">Marque v2 envelope fields</caption><thead><tr><th>Field</th><th>Purpose</th></tr></thead><tbody>
-            <tr><th scope="row"><code>v</code></th><td>Protocol version. Currently <code>2</code>.</td></tr>
-            <tr><th scope="row"><code>signer</code></th><td>The sender’s public, 20-byte address.</td></tr>
+            <tr><th scope="row"><code>v</code></th><td>Protocol version, currently <code>2</code>.</td></tr>
+            <tr><th scope="row"><code>signer</code></th><td>The sender's public 20-byte address.</td></tr>
             <tr><th scope="row"><code>aud</code></th><td>A case-sensitive recipient ID agreed by both applications.</td></tr>
-            <tr><th scope="row"><code>ts</code> / <code>exp</code></th><td>Issued-at and expiry times in Unix seconds. Lifetime: 1–300 seconds; default 300.</td></tr>
-            <tr><th scope="row"><code>nonce</code></th><td>12 random bytes, used to reject the same message a second time.</td></tr>
+            <tr><th scope="row"><code>ts</code> and <code>exp</code></th><td>Issued-at and expiry times in Unix seconds. The lifetime is 1 to 300 seconds, with a default of 300.</td></tr>
+            <tr><th scope="row"><code>nonce</code></th><td>12 random bytes that let the receiver reject the same message a second time.</td></tr>
             <tr><th scope="row"><code>payload</code></th><td>Your plain JSON message, signed directly.</td></tr>
             <tr><th scope="row"><code>sig</code></th><td>A 65-byte recoverable signature, encoded as hex.</td></tr>
           </tbody></table></div>
           <p>Marque uses secp256k1 and EIP-191 message signing. Verification recovers the public key, derives its address with Keccak-256, and checks it against <code>signer</code>. There is no blockchain transaction or domain lookup.</p>
           <p>Use plain JSON payloads: no <code>undefined</code>, custom objects, sparse arrays, cycles, non-finite numbers, or unsafe integers. This canonical format is specific to Marque, not a full RFC 8785 implementation.</p>
-          <p>Expired messages and timestamps more than 300 seconds from the receiver’s clock are rejected. Keep clocks synchronized. V1 envelopes are not supported.</p>
+          <p><code>verify</code> rejects expired messages and timestamps more than 300 seconds from the receiver's clock. Keep clocks synchronized. Marque v2 does not accept v1 envelopes.</p>
         </div>
       </details>
     </section>
@@ -98,12 +98,12 @@
     <section id="try" class="section wrap" aria-labelledby="try-title">
       <div class="section-heading">
         <span class="section-index">02 / Try it</span>
-        <div><h2 id="try-title">A small message.<br>A real signature.</h2><p class="section-intro">Start with a signed example. Verify it, then see why a changed message or a second delivery gets rejected. Everything runs in your browser. Nothing you type is sent anywhere.</p></div>
+        <div><h2 id="try-title">Sign a message.<br>Verify a real signature.</h2><p class="section-intro">Start with a signed example. Verify it, then see why verification rejects a changed message or a second delivery. Everything runs in your browser. Nothing you type is sent anywhere.</p></div>
       </div>
       <div class="playground">
         <div class="demo-editor">
           <h3>1. Sign a message</h3>
-          <p class="demo-help">The example is signed for you. Edit it and sign a fresh message whenever you want to start again.</p>
+          <p class="demo-help">The page signs the example when it loads. Edit it and sign a fresh message whenever you want to start again.</p>
           <label for="demo-payload">Message <span>Plain JSON</span></label>
           <textarea id="demo-payload" rows="6" maxlength="4000" spellcheck="false">{
   "task": "summarize",
@@ -111,7 +111,7 @@
 }</textarea>
           <label for="demo-audience">Receiver ID</label>
           <input id="demo-audience" value="bob-inbox" maxlength="100" spellcheck="false" autocomplete="off" aria-describedby="demo-audience-help">
-          <p id="demo-audience-help" class="demo-help">Signing addresses the message to this receiver. Change this afterward to test a different receiver.</p>
+          <p id="demo-audience-help" class="demo-help">Signing addresses the message to this receiver. Change the ID after signing to test a different receiver.</p>
           <div class="demo-actions"><button class="quiet-button" type="button" data-demo="sign" disabled>Sign a fresh message</button><button class="quiet-button" type="button" data-demo="reset" disabled>Reset example</button></div>
         </div>
         <div class="demo-results">
@@ -124,31 +124,31 @@
           <div class="demo-trust-block">
             <h3>3. Decide whether to trust the sender</h3><p id="demo-policy" class="demo-result" role="status" aria-live="polite">Waiting for verification</p>
             <label class="trust-toggle"><input id="demo-trust" type="checkbox" checked> Allow the address created by this demo</label>
-            <p>A valid signature proves which key signed the message. This separate app rule decides whether that address is allowed.</p>
+            <p>A valid signature proves which key signed the message. The checkbox is a separate app rule that decides whether to allow that address.</p>
           </div>
-          <span class="mini-label">This demo’s public address</span><code id="demo-address">Created when you sign</code>
+          <span class="mini-label">This demo's public address</span><code id="demo-address">Created when you sign</code>
         </div>
       </div>
-      <div class="demo-scenarios"><span>Try a rejection</span><p>Each button changes or resends the signed message, then verifies it. “Send it again” unlocks after a successful verification.</p><button type="button" data-demo="tamper" disabled>Change the message</button><button type="button" data-demo="recipient" disabled>Use a wrong receiver</button><button type="button" data-demo="replay" disabled>Send it again</button></div>
-      <details class="technical demo-envelope" open><summary>Inspect the envelope <span class="summary-meta">JSON <span class="plus" aria-hidden="true">+</span></span></summary><p class="demo-help">The envelope is the JSON delivered to the receiver: <code>payload</code> is your message, <code>aud</code> its intended receiver, <code>sig</code> its signature, and <code>nonce</code> a one-use ID. Signing does not hide the message.</p><p id="demo-envelope-note" class="demo-help">Preparing a signed example…</p><pre tabindex="0" aria-label="Message envelope JSON"><code id="demo-envelope">Loading…</code></pre></details>
-      <p class="example-note">The demo’s key and nonce cache disappear when you reload. Deployed receivers need shared, durable replay storage. Allowing an address still leaves payload validation and action permissions to your app.</p>
+      <div class="demo-scenarios"><span>Try a rejection</span><p>Each button changes or resends the signed message, then verifies it. "Send it again" becomes available after a successful verification.</p><button type="button" data-demo="tamper" disabled>Change the message</button><button type="button" data-demo="recipient" disabled>Use a wrong receiver</button><button type="button" data-demo="replay" disabled>Send it again</button></div>
+      <details class="technical demo-envelope" open><summary>Inspect the envelope <span class="summary-meta">JSON <span class="plus" aria-hidden="true">+</span></span></summary><p class="demo-help">The envelope is the JSON that the receiver gets. In it, <code>payload</code> is your message, <code>aud</code> is the intended receiver, <code>sig</code> is the signature, and <code>nonce</code> is a one-use ID. Signing does not hide the message.</p><p id="demo-envelope-note" class="demo-help">Preparing a signed example…</p><pre tabindex="0" aria-label="Message envelope JSON"><code id="demo-envelope">Loading…</code></pre></details>
+      <p class="example-note">The demo's key and nonce cache disappear when you reload. Deployed receivers need shared, durable replay storage. Allowing an address still leaves payload validation and action permissions to your app.</p>
       <noscript><p class="example-note">Enable JavaScript to try the playground, or run the complete local example below.</p></noscript>
     </section>
 
     <section id="build" class="section wrap" aria-labelledby="build-title">
       <div class="section-heading">
         <span class="section-index">03 / Build with it</span>
-        <div><h2 id="build-title">Two functions.<br>Your rules.</h2><p class="section-intro">Put signing in a trusted tool your agent can call. Put verification at the receiving boundary, before a message can trigger an action.</p></div>
+        <div><h2 id="build-title">Call two functions.<br>Set your own rules.</h2><p class="section-intro">Put signing in a trusted tool that your agent can call. Put verification at the receiving boundary, before a message can trigger an action.</p></div>
       </div>
 
       <div class="installation">
         <div><span class="mini-label">Use the local core</span><span class="runtime">Node.js 18+ · ESM</span></div>
         <div class="install-command"><code id="install-code">npm install @jackmorgan/marque</code><button class="copy-button" type="button" data-copy="install-code" aria-label="Copy installation command">Copy <span aria-hidden="true">⧉</span></button></div>
-        <p>Core v2. Node.js 18+ and ESM. Two runtime exports: <code>sign</code> and <code>verify</code>.</p>
+        <p>Core v2 is an ES module for Node.js 18 or later. Its only runtime exports are <code>sign</code> and <code>verify</code>.</p>
       </div>
 
       <div class="quickstart-card">
-        <div><span class="mini-label">One-minute quickstart</span><h3>Your first verified message.</h3><p>In the Marque checkout, run the commands below. You’ll see a verified address, then tampering and replay rejected. The file includes every import and setup step.</p></div>
+        <div><span class="mini-label">One-minute quickstart</span><h3>Your first verified message.</h3><p>In the Marque checkout, run the commands below. The script prints a verified address, then rejects a tampered copy and a replay. The file includes every import and setup step.</p></div>
         <div class="install-command"><code id="quickstart-command">npm ci
 npm run example</code><button class="copy-button" type="button" data-copy="quickstart-command" aria-label="Copy quickstart commands">Copy ⧉</button></div>
         <details class="technical"><summary>The complete example <span class="summary-meta">JavaScript <span class="plus" aria-hidden="true">+</span></span></summary><div class="code-caption"><p>Ephemeral key · local replay cache</p><button class="copy-button" type="button" data-copy="quickstart-code">Copy example</button></div><!-- quickstart:start --><pre><code id="quickstart-code">import assert from 'node:assert/strict';
@@ -163,9 +163,9 @@ const message = await sign({ task: 'summarize', text: 'Hello' }, {
   privateKey, aud: 'bob-inbox',
 });
 
-// This demo trusts the key it just created. Never enroll keys from incoming messages.
+// This demo trusts the key it created above. Never enroll keys from incoming messages.
 const trustedAddresses = new Set([message.signer.toLowerCase()]);
-// shortcut: process-local replay storage, replace with an atomic durable store before deployment.
+// shortcut: process-local replay storage. Replace it with an atomic durable store before deployment.
 const seen = new Map();
 const consumeNonce = (key, expiresAt) =&gt; {
   const now = Math.floor(Date.now() / 1000);
@@ -228,55 +228,55 @@ console.log('✓ Replayed message rejected');
   <span class="syntax-keyword">throw new</span> Error(<span class="syntax-string">'Untrusted sender'</span>);
 }
 
-<span class="syntax-comment">// Validate the payload schema and this sender’s permissions.</span>
+<span class="syntax-comment">// Validate the payload schema and this sender's permissions.</span>
 <span class="syntax-comment">// Only then let your agent act.</span></code></pre>
           <div class="code-footnote"><code>verify(message, { aud, consumeNonce, now? })</code><span>Returns { ok: true, signer } or { ok: false, reason }.</span></div>
         </div>
       </div>
-      <p class="example-note">Your app supplies the parsed <code>message</code>, <code>trustedAddresses</code>, and <code>consumeNonce</code>. Use your configured recipient ID for <code>aud</code>, never a value copied from the incoming message. Leave <code>now</code> unset to use the current clock; tests can override it with Unix seconds.</p>
+      <p class="example-note">Your app supplies the parsed <code>message</code>, <code>trustedAddresses</code>, and <code>consumeNonce</code>. Use your configured recipient ID for <code>aud</code>, never a value copied from the incoming message. Leave <code>now</code> unset to use the current clock. Tests can set it to a time in Unix seconds.</p>
       <details class="technical failure-guide">
         <summary>Understand a rejected message <span class="summary-meta">Typed reasons <span class="plus" aria-hidden="true">+</span></span></summary>
-        <div class="technical-content"><p><code>VerifyResult</code> narrows on <code>ok</code>. Its <code>reason</code> uses the <code>VerifyFailure</code> union. Every failure rejects the message; use the reason to decide what to fix.</p>
+        <div class="technical-content"><p><code>VerifyResult</code> narrows on <code>ok</code>. Its <code>reason</code> uses the <code>VerifyFailure</code> union. Every failure rejects the message. Use the reason to decide what to fix.</p>
           <div class="table-scroll"><table><caption class="sr-only">Failure reasons and next steps</caption><thead><tr><th>Reason</th><th>Next step</th></tr></thead><tbody>
-            <tr><th scope="row"><code>wrong audience</code></th><td>Match both applications’ configured recipient IDs.</td></tr>
-            <tr><th scope="row"><code>expired</code> / <code>clock skew</code></th><td>Check clocks and delivery time. Check the operation’s status before retrying.</td></tr>
-            <tr><th scope="row"><code>replay</code></th><td>The nonce was consumed. Use the operation ID to look up the result.</td></tr>
-            <tr><th scope="row"><code>nonce store failed</code></th><td>Restore storage and check the callback returns a boolean. Keep rejecting messages.</td></tr>
-            <tr><th scope="row"><code>bad version</code> / <code>malformed envelope</code></th><td>Deliver the complete v2 envelope returned by <code>sign</code>.</td></tr>
-            <tr><th scope="row"><code>signer mismatch</code> / <code>verification failed</code></th><td>Check for changed content, malformed signatures or unsupported JSON.</td></tr>
-            <tr><th scope="row"><code>invalid verification context</code></th><td>Supply a nonempty audience, a nonce callback and a valid clock.</td></tr>
+            <tr><th scope="row"><code>wrong audience</code></th><td>Match both applications' configured recipient IDs.</td></tr>
+            <tr><th scope="row"><code>expired</code> or <code>clock skew</code></th><td>Check clocks and delivery time. Before retrying, look up the operation's status.</td></tr>
+            <tr><th scope="row"><code>replay</code></th><td>An earlier verification consumed the nonce. Use the operation ID to look up the result.</td></tr>
+            <tr><th scope="row"><code>nonce store failed</code></th><td>Restore storage and check that the callback returns a boolean. Until then, keep rejecting messages.</td></tr>
+            <tr><th scope="row"><code>bad version</code> or <code>malformed envelope</code></th><td>Deliver the complete v2 envelope that <code>sign</code> returns.</td></tr>
+            <tr><th scope="row"><code>signer mismatch</code> or <code>verification failed</code></th><td>Check for changed content, malformed signatures, or unsupported JSON.</td></tr>
+            <tr><th scope="row"><code>invalid verification context</code></th><td>Pass a non-empty recipient ID, a nonce callback, and a valid clock.</td></tr>
           </tbody></table></div>
         </div>
       </details>
-      <div class="agent-brief"><div><span class="mini-label">Building with a coding agent?</span><h3>Give it the right starting point.</h3><p>The v2 API, a working example, trust boundaries, and the checks your integration needs. One copy.</p></div><button class="button" type="button" data-copy="agent-code">Copy agent instructions <span aria-hidden="true">⧉</span></button></div>
-      <details class="technical"><summary>Read the agent instructions <span class="summary-meta">v2.0.0 <span class="plus" aria-hidden="true">+</span></span></summary><!-- agent:start --><pre><code id="agent-code"># Build with Marque — core v2.0.0
+      <div class="agent-brief"><div><span class="mini-label">Building with a coding agent?</span><h3>Give it the agent instructions.</h3><p>One copy includes the v2 API, a working example, the trust boundaries, and the checks your integration needs.</p></div><button class="button" type="button" data-copy="agent-code">Copy agent instructions <span aria-hidden="true">⧉</span></button></div>
+      <details class="technical"><summary>Read the agent instructions <span class="summary-meta">v2.0.0 <span class="plus" aria-hidden="true">+</span></span></summary><!-- agent:start --><pre><code id="agent-code"># Build with Marque core v2.0.0
 
-Install core v2 with `npm install @jackmorgan/marque`. Node.js 18+, ESM. The only runtime exports are `sign` and `verify`.
+Install core v2 with `npm install @jackmorgan/marque`. It needs Node.js 18 or later and ESM. The only runtime exports are `sign` and `verify`.
 
 ## API
 
-- `await sign(payload, { privateKey, aud, ttl? })` returns a v2 `Signed` envelope. Supply plain JSON, a dedicated `0x`-prefixed 32-byte secp256k1 key, and a nonempty recipient ID. Lifetime is 1–300 seconds, default 300. Invalid input throws.
-- `await verify(message, { aud, consumeNonce, now? })` returns `{ ok: true, signer }` or `{ ok: false, reason }`. Use the receiver’s configured audience, never an incoming value. Leave `now` unset outside tests; it is Unix seconds.
-- `consumeNonce(key, expiresAt)` must atomically retain a new key until its Unix-seconds expiry, shared across all receivers and restarts. Return exactly `true` once, `false` for repeats; throw on storage errors. Verification returns `nonce store failed` on errors or non-boolean results.
-- Types: `Hex`, `Address`, `Signed`, `VerifyFailure`, `VerifyResult`. Failure reasons: `invalid verification context`, `malformed envelope`, `bad version`, `wrong audience`, `expired`, `clock skew`, `signer mismatch`, `replay`, `nonce store failed`, `verification failed`.
+- `await sign(payload, { privateKey, aud, ttl? })` returns a v2 `Signed` envelope. Pass plain JSON, a dedicated `0x`-prefixed 32-byte secp256k1 key and a non-empty recipient ID. The lifetime is a whole number of seconds from 1 to 300, and the default is 300. Invalid input throws.
+- `await verify(message, { aud, consumeNonce, now? })` returns `{ ok: true, signer }` or `{ ok: false, reason }`. Pass the receiver's configured recipient ID, never a value from the incoming message. `now` is in Unix seconds. Leave it unset outside tests.
+- `consumeNonce(key, expiresAt)` must keep a new key atomically until its expiry in Unix seconds. All receivers must share this storage, and it must survive restarts. Return exactly `true` the first time and `false` for every repeat. Throw on a storage error. `verify` returns `nonce store failed` when the callback throws or returns a value that is not a boolean.
+- Types: `Hex`, `Address`, `Signed`, `VerifyFailure` and `VerifyResult`. The failure reasons are `invalid verification context`, `malformed envelope`, `bad version`, `wrong audience`, `expired`, `clock skew`, `signer mismatch`, `replay`, `nonce store failed` and `verification failed`.
 
 ## Application responsibilities
 
-Keep keys outside prompts, logs and public bundles. Enroll public addresses through a trusted channel; compare lowercase addresses. A signature proves control of a key, not identity, permission or safe content. Never enroll an incoming sender automatically.
+Keep keys out of prompts, logs and public bundles. Enroll public addresses through a trusted channel. Compare addresses in lowercase. A signature proves control of a key. It does not prove identity, permission or safe content. Never enroll the sender of an incoming message automatically.
 
-Limit request size and JSON depth before verification. After verification, check the address allowlist, action permissions and payload schema. Deliver the complete envelope over secure transport. No domain setup, identity service or blockchain is required.
+Limit request size and JSON depth before verification. After verification, check the address allowlist, the action permissions and the payload schema. Deliver the complete envelope over a secure transport. Marque needs no domain setup, identity service or blockchain.
 
-Verification consumes a nonce before your handler runs. Use a signed operation ID and durable application idempotency for retries. A fresh signature is not proof that an operation is new. Reject on storage failure; never fall back to accepting messages or an in-memory cache.
+`verify` consumes the nonce before your handler runs. For retries, put an operation ID in the signed payload and keep durable idempotency records in your application. A fresh signature does not prove that an operation is new. If storage fails, reject the message. Never fall back to accepting messages or to an in-memory cache.
 
-The runnable Redis recipe is `examples/redis-receiver.mjs`; setup is in `docs/integration.md`. Keep Redis records until expiry, including through restarts, eviction pressure and failover. Use `examples/keygen.mjs` for local key setup. These are examples, not additional core APIs.
+The runnable Redis recipe is `examples/redis-receiver.mjs`, and `docs/integration.md` explains its setup. Keep each Redis record until it expires, through restarts, memory pressure and failover. Use `examples/keygen.mjs` to set up a local key. These files are examples. They are not part of the core API.
 
 ## Check your integration
 
-Run `npm ci` and `npm run check` in the Marque checkout. With Redis running, set `REDIS_URL` and run `npm run test:redis`. Test valid messages, tampering, unknown senders, wrong audience, expiry, unavailable storage, concurrent replay and receiver restarts. Exactly one verification of an envelope may succeed. Never claim production readiness based only on the browser demo.
+In the Marque checkout, run `npm ci` and `npm run check`. If Redis is running, set `REDIS_URL` and run `npm run test:redis`. Test valid messages, tampering, unknown senders, a wrong recipient ID, expiry, unavailable storage, concurrent replays and receiver restarts. Only one verification of an envelope may succeed. Do not call an integration ready for production because the browser demo works.
 
 ## Complete local example
 
-Run `npm run example` in this checkout. The complete source is [examples/round-trip.mjs](../examples/round-trip.mjs); with Marque installed, save it as `quickstart.mjs` and run `node quickstart.mjs`. Its key and replay cache are deliberately temporary. The website's copy button includes the full file.
+Run `npm run example` in this checkout. The full source is [examples/round-trip.mjs](../examples/round-trip.mjs). If Marque is installed, save the source as `quickstart.mjs` and run `node quickstart.mjs`. Its key and replay cache exist only while it runs. The copy button on the website copies the full file.
 
 ```js
 import assert from 'node:assert/strict';
@@ -291,9 +291,9 @@ const message = await sign({ task: 'summarize', text: 'Hello' }, {
   privateKey, aud: 'bob-inbox',
 });
 
-// This demo trusts the key it just created. Never enroll keys from incoming messages.
+// This demo trusts the key it created above. Never enroll keys from incoming messages.
 const trustedAddresses = new Set([message.signer.toLowerCase()]);
-// shortcut: process-local replay storage, replace with an atomic durable store before deployment.
+// shortcut: process-local replay storage. Replace it with an atomic durable store before deployment.
 const seen = new Map();
 const consumeNonce = (key, expiresAt) =&gt; {
   const now = Math.floor(Date.now() / 1000);
@@ -321,17 +321,17 @@ console.log('✓ Replayed message rejected');
     <section id="responsibilities" class="section wrap" aria-labelledby="responsibilities-title">
       <div class="section-heading">
         <span class="section-index">04 / Your application</span>
-        <div><h2 id="responsibilities-title">You build the trust layer.</h2><p class="section-intro">Marque handles the cryptographic proof. These are the pieces to connect around it.</p></div>
+        <div><h2 id="responsibilities-title">You build the trust layer.</h2><p class="section-intro">Marque handles the cryptographic proof. Your application handles the five parts below.</p></div>
       </div>
       <ol class="responsibilities" role="list">
-        <li><span class="list-number" aria-hidden="true">01</span><h3>Keys &amp; enrollment</h3><p>Generate a dedicated secp256k1 key and supply it as <code>0x</code>-prefixed, 32-byte hex. Keep it outside prompts, logs, and browser bundles. Exchange the public address through a trusted channel. Your app handles rotation and revocation.</p></li>
-        <li><span class="list-number" aria-hidden="true">02</span><h3>Trust &amp; permissions</h3><p>Store approved addresses in lowercase. Decide which actions each address may request. Map addresses to people or accounts yourself. Never enroll a sender just because its signature verifies.</p></li>
-        <li><span class="list-number" aria-hidden="true">03</span><h3>Delivery &amp; recipients</h3><p>Send the whole envelope over a secure transport. Agree on a specific <code>aud</code> for the destination. Forwarding does not change that recipient; a different recipient needs a new signed envelope.</p></li>
-        <li><span class="list-number" aria-hidden="true">04</span><h3>Replay storage</h3><div><p>Implement <code>consumeNonce(key, expiresAt)</code> with a shared, durable store. Atomically record an unused key until its Unix-seconds expiry. Return <code>true</code> only for the first use, <code>false</code> for repeats; throw on storage failure.</p><details class="inline-details"><summary>Redis operation <span aria-hidden="true">+</span></summary><div><code>SET marque:&lt;key&gt; 1 NX EXAT &lt;expiresAt&gt;</code><p>Map Redis <code>OK</code> to <code>true</code>, and a missing result to <code>false</code>. All receiver instances must use the same store. Storage errors fail verification.</p></div></details></div></li>
-        <li><span class="list-number" aria-hidden="true">05</span><h3>Safe actions &amp; retries</h3><p>Limit request size and depth. Validate the payload schema and permissions before acting. Signatures do not encrypt data or make instructions safe. Verification consumes the nonce; use an application operation ID to prevent duplicate actions on retries.</p></li>
+        <li><span class="list-number" aria-hidden="true">01</span><h3>Keys and enrollment</h3><p>Generate a dedicated secp256k1 key and supply it as <code>0x</code>-prefixed, 32-byte hex. Keep it outside prompts, logs, and browser bundles. Exchange the public address through a trusted channel. Your app handles rotation and revocation.</p></li>
+        <li><span class="list-number" aria-hidden="true">02</span><h3>Trust and permissions</h3><p>Store approved addresses in lowercase. Decide which actions each address may request. Map addresses to people or accounts yourself. A valid signature alone is not a reason to enroll a sender.</p></li>
+        <li><span class="list-number" aria-hidden="true">03</span><h3>Delivery and recipients</h3><p>Send the whole envelope over a secure transport. Agree on a specific <code>aud</code> for the destination. Forwarding does not change that recipient. A different recipient needs a new signed envelope.</p></li>
+        <li><span class="list-number" aria-hidden="true">04</span><h3>Replay storage</h3><div><p>Implement <code>consumeNonce(key, expiresAt)</code> with a shared, durable store. Atomically record an unused key until its Unix-seconds expiry. Return <code>true</code> only for the first use and <code>false</code> for repeats. Throw on storage failure.</p><details class="inline-details"><summary>Redis operation <span aria-hidden="true">+</span></summary><div><code>SET marque:nonce:&lt;key&gt; 1 NX EXAT &lt;expiresAt&gt;</code><p>Map Redis <code>OK</code> to <code>true</code>, and a missing result to <code>false</code>. All receiver instances must use the same store. Storage errors fail verification.</p></div></details></div></li>
+        <li><span class="list-number" aria-hidden="true">05</span><h3>Safe actions and retries</h3><p>Limit request size and JSON depth. Validate the payload schema and permissions before acting. Signatures do not encrypt data or make instructions safe. Verification consumes the nonce. Use an application operation ID to prevent duplicate actions on retries.</p></li>
       </ol>
       <details class="technical receiver-guide"><summary>A runnable Redis receiver <span class="summary-meta">Copy the recipe <span class="plus" aria-hidden="true">+</span></span></summary>
-        <div class="technical-content"><p>This recipe reads a JSON envelope from stdin, verifies it against a configured audience, checks an address allowlist and validates one allowed action. Each process shares an atomic Redis nonce store. It prints accepted work for your application to dispatch.</p><p>From this checkout, with Redis running:</p></div>
+        <div class="technical-content"><p>This recipe reads a JSON envelope from stdin, verifies it against a configured audience, checks an address allowlist, and validates one allowed action. All receiver processes share one atomic Redis nonce store. The recipe prints accepted work for your application to dispatch.</p><p>From this checkout, with Redis running:</p></div>
         <div class="code-caption"><p>Local setup · refuses to overwrite .env.local</p><button class="copy-button" type="button" data-copy="receiver-command">Copy setup</button></div>
         <pre><code id="receiver-command">npm ci
 node examples/keygen.mjs
@@ -348,7 +348,7 @@ const { REDIS_URL, MARQUE_AUDIENCE, TRUSTED_ADDRESSES } = process.env;
 const addresses = TRUSTED_ADDRESSES?.split(',').map(address =&gt; address.trim().toLowerCase());
 if (!REDIS_URL || !MARQUE_AUDIENCE || !addresses?.length ||
     addresses.some(address =&gt; !/^0x[0-9a-f]{40}$/.test(address))) {
-  throw new Error('Set REDIS_URL, MARQUE_AUDIENCE and comma-separated TRUSTED_ADDRESSES');
+  throw new Error('Set REDIS_URL, MARQUE_AUDIENCE, and comma-separated TRUSTED_ADDRESSES');
 }
 const trustedAddresses = new Set(addresses);
 let redis;
@@ -378,7 +378,8 @@ try {
       url: REDIS_URL, disableOfflineQueue: true,
       socket: { connectTimeout: 3000, reconnectStrategy: false },
     });
-    // Required by node-redis; promise failures below reject without logging connection secrets.
+    // node-redis requires an error listener. This one logs nothing, so connection secrets stay out of the output.
+    // Failed calls below still reject.
     redis.on('error', () =&gt; {});
     await redis.connect();
   } catch { throw new Error('nonce store failed'); }
@@ -400,7 +401,7 @@ try {
       typeof payload.id !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(payload.id) ||
       payload.task !== 'summarize' || typeof payload.text !== 'string' ||
       payload.text.length &lt; 1 || payload.text.length &gt; 2000) throw new Error('invalid payload');
-  // Dispatch here only after persisting operation status by signer + payload.id for idempotent retries.
+  // Before dispatching, persist the operation status by signer and payload.id so retries stay idempotent.
   process.stdout.write(JSON.stringify({ signer: result.signer, payload }) + '\n');
 } catch (error) {
   console.error('Rejected:', error instanceof SyntaxError ? 'invalid JSON' : error.message);
@@ -409,17 +410,17 @@ try {
   if (redis?.isOpen) redis.destroy();
 }
 </code></pre><!-- receiver:end -->
-        <div class="technical-content"><p>In your own project, install Marque and <code>redis@5</code>. Keep the sender’s private key in its secret store; the receiver needs only approved public addresses. Use durable Redis with no nonce eviction or loss during failover. Apply transport timeouts and rate limits; persist operation IDs before dispatching work.</p><p><a href="keygen.mjs" download>Key setup ↗</a> · <a href="send.mjs" download>Sender ↗</a> · <a href="redis-receiver.mjs" download>Receiver ↗</a> · <a href="https://github.com/jackmorganxyz/marque/blob/main/docs/integration.md">Integration guide ↗</a></p></div>
+        <div class="technical-content"><p>In your own project, install Marque and <code>redis@5</code>. Keep the sender's private key in its secret store. The receiver needs only the approved public addresses. Use durable Redis with no nonce eviction or loss during failover. Apply transport timeouts and rate limits. Persist operation IDs before you dispatch work.</p><p><a href="keygen.mjs" download>Key setup ↗</a> · <a href="send.mjs" download>Sender ↗</a> · <a href="redis-receiver.mjs" download>Receiver ↗</a> · <a href="https://github.com/jackmorganxyz/marque/blob/main/docs/integration.md">Integration guide ↗</a></p></div>
       </details>
       <div class="checklist"><span class="mini-label">Before you ship</span><p>Test tampering, wrong recipients, expiry, and unknown senders. Replay the same envelope across instances and after a restart. Exactly one verification should succeed.</p></div>
     </section>
 
     <section class="next-section wrap" aria-labelledby="next-title">
-      <div><span class="section-index">Small by design</span><h2 id="next-title">Bring your agent.<br>Keep your architecture.</h2><p>Use Marque for an agent inbox, a signed service message, or a login challenge. Identity, transport, and authorization stay in your application.</p></div>
+      <div><span class="section-index">Where it fits</span><h2 id="next-title">Add signatures.<br>Keep your architecture.</h2><p>Use Marque for an agent inbox, a signed service message, or a login challenge. Identity, transport, and authorization stay in your application.</p></div>
       <a class="text-link" href="https://github.com/jackmorganxyz/marque">Explore the project on GitHub <span aria-hidden="true">↗</span></a>
     </section>
   </main>
 
-  <footer class="footer wrap"><a class="brand footer-brand" href="#">marque<span class="brand-dot">.</span></a><span>A small signing &amp; verification core.</span><div><a href="https://github.com/jackmorganxyz/marque/blob/main/SECURITY.md">Security</a><a href="https://github.com/jackmorganxyz/marque/blob/main/LICENSE">MIT license</a><a href="https://github.com/jackmorganxyz/marque">Source <span aria-hidden="true">↗</span></a></div></footer>
+  <footer class="footer wrap"><a class="brand footer-brand" href="#">marque<span class="brand-dot">.</span></a><span>A two-function signing and verification core.</span><div><a href="https://github.com/jackmorganxyz/marque/blob/main/SECURITY.md">Security</a><a href="https://github.com/jackmorganxyz/marque/blob/main/LICENSE">MIT license</a><a href="https://github.com/jackmorganxyz/marque">Source <span aria-hidden="true">↗</span></a></div></footer>
 </body>
 </html>

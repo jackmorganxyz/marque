@@ -1,10 +1,10 @@
 # Integrate with an agent or service
 
-Marque needs a signing key and an agreed recipient ID. Your application owns delivery, trusted addresses, permissions and replay storage. Start with the complete [round-trip example](../examples/round-trip.mjs); the recipe below adds a shared Redis store.
+Marque needs a signing key and a recipient ID that both sides agree on. Your application owns delivery, trusted addresses, permissions and replay storage. Start with the [round-trip example](../examples/round-trip.mjs). The recipe below adds a shared Redis store.
 
 ## Run the Redis recipe
 
-From this checkout, with Redis 7+ running locally:
+Run these commands from this checkout, with Redis 7 or later running locally:
 
 ```sh
 npm ci
@@ -17,32 +17,32 @@ export REDIS_URL=redis://127.0.0.1:6379
 node examples/send.mjs | node examples/redis-receiver.mjs
 ```
 
-[Key setup](../examples/keygen.mjs) creates `.env.local` with mode `0600`, refuses to overwrite it, and prints only the public address. Keep `.env*` out of Git. This local walkthrough enrolls the key it just created. In production, keep the private key in the sender's secret store; configure the receiver separately with approved public addresses. It never needs the private key.
+The [key setup script](../examples/keygen.mjs) creates `.env.local` with mode `0600` and prints only the public address. It refuses to overwrite an existing file. Keep `.env*` files out of Git. This local walkthrough enrolls the key that the script created. In production, keep the private key in the sender's secret store. Configure the receiver separately with the approved public addresses. The receiver never needs the private key.
 
-The [sender](../examples/send.mjs) signs a `summarize` request with a unique operation ID. The [receiver](../examples/redis-receiver.mjs) reads JSON from stdin, enforces 16 KiB and depth-32 limits, verifies it, checks the address allowlist, and validates the action schema. It prints accepted work; connect your own handler after those checks. It allows only `summarize`, a UUID v4 operation ID and text of 1–2,000 characters.
+The [sender](../examples/send.mjs) signs a `summarize` request with a unique operation ID. The [receiver](../examples/redis-receiver.mjs) reads JSON from stdin and rejects input over 16 KiB or deeper than 32 levels. Then it verifies the envelope, checks the address allowlist and validates the payload. It accepts only the `summarize` task with a UUID v4 operation ID and 1 to 2,000 characters of text. The receiver prints the work that it accepts. Connect your own handler after those checks.
 
-For an existing project, install [Marque](../README.md#install) and `redis@5`, then copy the example files. Redis and the browser bundler are development dependencies of this repository, not Marque runtime dependencies.
+In an existing project, [install Marque](../README.md#install) and `redis@5`, then copy the example files. In this repository, Redis and the browser bundler are development dependencies. Marque itself does not depend on them at runtime.
 
 | Variable | Used by | Value |
 | --- | --- | --- |
 | `MARQUE_PRIVATE_KEY` | Sender | Dedicated `0x`-prefixed 32-byte secp256k1 secret. |
-| `MARQUE_AUDIENCE` | Both | Exact, case-sensitive recipient ID, set in configuration. |
-| `TRUSTED_ADDRESSES` | Receiver | Comma-separated approved public addresses; normalized to lowercase. |
-| `REDIS_URL` | Receiver | Shared Redis connection; use TLS and authentication for a remote store. |
+| `MARQUE_AUDIENCE` | Both | The exact, case-sensitive recipient ID, set in configuration. |
+| `TRUSTED_ADDRESSES` | Receiver | Approved public addresses, separated by commas. The receiver converts them to lowercase. |
+| `REDIS_URL` | Receiver | The shared Redis connection. Use TLS and authentication for a remote store. |
 
 ## Keep trust in your application
 
-Exchange public addresses through a channel you already trust. Never enroll an address from an incoming request just because its signature verifies. Apply action permissions and schema validation after verification. A signature proves control of a key, not identity, human approval or safe instructions.
+Exchange public addresses through a channel that you already trust. A valid signature on an incoming request is never a reason to enroll its address. After verification, apply action permissions and validate the payload schema. A signature proves control of a key. It does not prove identity, human approval or safe instructions.
 
-Keep private keys outside prompts, logs and browser bundles. Put signing behind a trusted tool your agent can call. Rotate by enrolling the replacement public address and removing the old one. Deliver the complete envelope over secure transport; signatures do not encrypt payloads.
+Keep private keys out of prompts, logs and browser bundles. Put signing behind a trusted tool that your agent can call. To rotate a key, enroll the public address of the new key and remove the old one. Deliver the complete envelope over a secure transport. Signatures do not encrypt payloads.
 
-Use the receiver's configured `aud`, not the incoming envelope's value. Leave `now` unset outside tests. Synchronize receiver and Redis clocks and enforce transport timeouts and rate limits before cryptography or storage.
+Pass the receiver's configured `aud`, not the value from the incoming envelope. Leave `now` unset outside tests. Synchronize the clocks of the receiver and of Redis. Enforce transport timeouts and rate limits before any cryptography or storage work.
 
 ## Replay storage
 
-`consumeNonce(key, expiresAt)` atomically records an unused key until the supplied Unix-seconds expiry. Return exactly `true` for a new key, `false` if already used, and throw on storage failure. All receiver instances must share the store.
+`consumeNonce(key, expiresAt)` records an unused key atomically until the given expiry in Unix seconds. Return exactly `true` for a new key and `false` for a key that was already used. Throw if storage fails. All receiver instances must share the store.
 
-The recipe uses node-redis 5 and one `SET … NX EXAT …` operation:
+The recipe uses node-redis 5 and a single `SET` command with the `NX` and `EXAT` options:
 
 ```js
 consumeNonce: async (key, expiresAt) => {
@@ -54,25 +54,25 @@ consumeNonce: async (key, expiresAt) => {
 }
 ```
 
-The client disables offline command queuing and automatic reconnection for this one-shot receiver. Connection and command failures reject the message. A long-lived service can manage reconnection itself while still rejecting verification whenever storage is unavailable.
+The receiver handles one message and exits, so its client turns off the offline command queue and automatic reconnection. A failed connection or command rejects the message. A long-running service can manage reconnection itself, but it must still reject verification whenever storage is unavailable.
 
-**Retain every consumed nonce until expiry.** Use Redis persistence and a failover policy that preserve acknowledged writes, with `maxmemory-policy noeviction`. Losing or evicting records allows replay; a fresh in-memory fallback does too. A default, disposable local Redis is for development. Verify your deployment's durability guarantees before relying on it.
+**Keep every consumed nonce until it expires.** Use Redis persistence and a failover policy that keep acknowledged writes, and set `maxmemory-policy noeviction`. A lost or evicted record allows a replay, and so does a fallback to a new in-memory store. A local Redis with default settings is for development only. Confirm the durability guarantees of your deployment before you rely on it.
 
-Verification consumes a nonce before your handler runs. Persist operation status keyed by the signing address and signed `payload.id` to make work idempotent. Re-signing creates a fresh nonce, so it can repeat an action without that application check. The receiver deliberately prints accepted work; it does not implement your business operation or exactly-once delivery.
+`verify` consumes the nonce before your handler runs. To make work idempotent, store the operation status under the signing address and the signed `payload.id`. A new signature over the same request gets a new nonce, so without that check it can repeat an action. The example receiver prints the work that it accepts. It does not run your business operation, and it does not give exactly-once delivery.
 
 ## Handle failures
 
-`VerifyResult` narrows on `ok`. Its `reason` is the exported `VerifyFailure` string union; every failure means reject. Signing throws on invalid local input.
+Narrow `VerifyResult` on `ok`. Its `reason` is a string from the exported `VerifyFailure` union. Reject the message on every failure. `sign` throws on invalid local input.
 
 | Failure | Next step |
 | --- | --- |
-| `wrong audience` | Match both applications' configured recipient IDs exactly. |
-| `expired` / `clock skew` | Check clocks and delivery time; inspect operation status before retrying. |
-| `replay` | The envelope was consumed. Look up the application operation ID. |
-| `nonce store failed` | Restore storage or fix the callback's return type. Keep rejecting messages. |
-| `bad version` / `malformed envelope` | Deliver a complete v2 envelope from `sign`. |
-| `signer mismatch` / `verification failed` | Check for tampering, malformed signatures or unsupported JSON. |
-| `invalid verification context` | Supply a nonempty configured audience, a nonce callback and a valid clock. |
+| `wrong audience` | Make the configured recipient IDs of both applications match exactly. |
+| `expired` or `clock skew` | Check the clocks and the delivery time. Check the operation status before you retry. |
+| `replay` | The envelope was already consumed. Look up the operation ID in your application. |
+| `nonce store failed` | Restore storage, or fix the return type of the callback. Keep rejecting messages until then. |
+| `bad version` or `malformed envelope` | Deliver a complete v2 envelope from `sign`. |
+| `signer mismatch` or `verification failed` | Check for tampering, a malformed signature or JSON that Marque does not support. |
+| `invalid verification context` | Pass a non-empty configured recipient ID, a nonce callback and a valid clock. |
 
 ## Check the integration
 
@@ -81,6 +81,6 @@ npm run check
 REDIS_URL=redis://127.0.0.1:6379 npm run test:redis
 ```
 
-The Redis tests send one envelope concurrently to separate receiver processes, check that exactly one succeeds, check the recorded expiry, and retry in a new process. They also reject unknown addresses, tampering, wrong recipients, unsupported actions, oversized/deep JSON and unavailable storage. Tests use unique audience IDs and let their keys expire; they never flush Redis.
+The Redis tests send one envelope at the same time to separate receiver processes. They check that exactly one receiver succeeds, check the recorded expiry, and retry in a new process. They also check that the receiver rejects unknown addresses, tampering, wrong recipients, unsupported tasks, JSON that is too large or too deep, and unavailable storage. Each test uses its own recipient ID and lets its keys expire. The tests never flush Redis.
 
-Also test your actual handler's permissions and idempotency, expiry, and replay retention through your Redis restart/failover procedure. The supplied integration test restarts receivers, not your Redis deployment.
+Also test the permissions and idempotency of your own handler, its expiry handling, and replay retention through your Redis restart and failover procedure. The included integration test restarts receivers, not your Redis deployment.

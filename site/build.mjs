@@ -29,7 +29,7 @@ await build({
 const licenses = await Promise.all(['curves', 'hashes'].map(async name =>
   `@noble/${name}\n\n${await read(`node_modules/@noble/${name}/LICENSE`)}\n`));
 await writeFile(file('site/dist/THIRD_PARTY_LICENSES.txt'), licenses.join('\n'));
-// Keep cached assets in sync with the HTML when publishing an update.
+// Add a content hash to each asset URL so a published update replaces cached copies.
 for (const asset of ['styles.css', 'main.js', 'playground.js']) {
   const version = createHash('sha256').update(await read(`site/dist/${asset}`)).digest('hex').slice(0, 12);
   const reference = new RegExp(`((?:src|href)=")${asset.replaceAll('.', '\\.')}([?][^"]*)?"`);
@@ -37,4 +37,4 @@ for (const asset of ['styles.css', 'main.js', 'playground.js']) {
   html = html.replace(reference, `$1${asset}?v=${version}"`);
 }
 await writeFile(file('site/dist/index.html'), html);
-console.log('Built the playground and synced examples, agent instructions and licenses.');
+console.log('Built the playground and synced the examples, agent instructions, and licenses.');

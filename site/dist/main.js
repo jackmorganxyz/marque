@@ -42,7 +42,7 @@ for (const button of document.querySelectorAll('[data-copy]')) {
       selection.removeAllRanges();
       selection.addRange(range);
       button.textContent = 'Selected';
-      status.textContent = 'Clipboard unavailable. Code selected; use your keyboard to copy.';
+      status.textContent = 'The clipboard is unavailable, so the code is selected. Copy it with your keyboard.';
     }
     reset = setTimeout(() => { button.innerHTML = original; }, 2000);
   });
